@@ -1,0 +1,29 @@
+customSteps: |
+  local-owner-login
+  click link "Settings"
+  click "Company Settings"
+  grab value from input to the right of "Company Name" and save it as "originalCompanyName"
+  grab value from input to the right of "Company Address" and save it as "originalCompanyAddress"
+  generate from regex "E2E[A-Z]{16}", and save as "companyName"
+  enter stored value "companyName" into input to the right of "Company Name"
+  enter "42 Billing Lane" into input to the right of "Company Address"
+  check that input to the right of "Company Name" has value stored value "companyName"
+  check that input to the right of "Company Address" has value "42 Billing Lane"
+  click button "Save"
+  check that page contains "Request success"
+  reload
+  click "Company Settings"
+  check that input to the right of "Company Name" has value stored value "companyName"
+  check that input to the right of "Company Address" has value "42 Billing Lane"
+  enter stored value "originalCompanyName" into input to the right of "Company Name"
+  enter stored value "originalCompanyAddress" into input to the right of "Company Address"
+  check that input to the right of "Company Name" has value stored value "originalCompanyName"
+  check that input to the right of "Company Address" has value stored value "originalCompanyAddress"
+  click button "Save"
+  check that page contains "Request success"
+  reload
+  click "Company Settings"
+  check that input to the right of "Company Name" has value stored value "originalCompanyName"
+  check that input to the right of "Company Address" has value stored value "originalCompanyAddress"
+  local-owner-logout
+labels: [idurar-browser-smoke]

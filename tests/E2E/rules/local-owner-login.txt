@@ -1,0 +1,4 @@
+enter stored value "ownerEmail" into "Email"
+enter stored value "ownerPassword" into "Password"
+click button "Log In"
+check that page contains link "Customers"

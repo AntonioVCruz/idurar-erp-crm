@@ -1,0 +1,111 @@
+name: Browser smoke tests
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  browser-smoke:
+    if: >-
+      github.event.label.name == 'run-browser-smoke' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: idurar-browser-smoke
+      cancel-in-progress: false
+    env:
+      TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SMOKE_SUITE_ID }}
+      PR_BRANCH: ${{ github.head_ref }}
+      PR_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install browser smoke dependencies
+        run: |
+          npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          npm install --global @testrigor/testrigor-cli@3.0.0 --no-audit --no-fund
+
+      - name: Verify smoke test inputs
+        run: |
+          test "$(git rev-parse HEAD)" = "$PR_SHA"
+          mkdir -p tests/E2E/.run
+          printf '%s\n' "$PR_SHA" > tests/E2E/.run/commit.txt
+          node tests/E2E/check-files.mjs | tee tests/E2E/.run/inputs.json
+
+      - name: Run browser smoke tests
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_SMOKE_SUITE_TOKEN }}
+          TESTRIGOR_CLI_HOME: ${{ runner.temp }}/testrigor
+        run: |
+          if [[ -z "$TESTRIGOR_SUITE_ID" || -z "$TESTRIGOR_API_KEY" ]]; then
+            echo "::error::Configure the dedicated testRigor smoke suite ID and suite token."
+            exit 1
+          fi
+
+          report_dir="$PWD/tests/E2E/.run"
+          env -u TESTRIGOR_API_KEY node tests/E2E/start-local.mjs > "$report_dir/backend.log" 2>&1 &
+          api_pid=$!
+          (
+            unset TESTRIGOR_API_KEY
+            cd frontend
+            exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 3000 --strictPort
+          ) > "$report_dir/frontend.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$web_pid" "$api_pid" 2>/dev/null || true; wait "$web_pid" "$api_pid" 2>/dev/null || true' EXIT
+
+          ready=false
+          for attempt in {1..120}; do
+            kill -0 "$api_pid" "$web_pid" || break
+            if curl -4fs --max-time 2 http://localhost:8888/api/setup/status |
+                jq -e '.success and .result.installed and .result.connected' >/dev/null &&
+                curl -4fs --max-time 2 http://localhost:3000/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            echo "::error::The seeded API or frontend did not become ready. See the service logs."
+            exit 1
+          fi
+
+          testrigor test-suite run "$TESTRIGOR_SUITE_ID" \
+            --localhost --url http://localhost:3000 \
+            --branch "$PR_BRANCH" --commit "$PR_SHA" \
+            --labels idurar-browser-smoke \
+            --test-cases-path 'tests/E2E/test-cases/*.yaml' \
+            --rules-path 'tests/E2E/rules/*.txt' \
+            --variables-path tests/E2E/variables.json \
+            --junit-report-save-path "$report_dir/junit.xml"
+
+      - name: Verify JUnit result
+        run: python3 tests/E2E/check-report.py tests/E2E/.run/junit.xml "$TESTRIGOR_SUITE_ID"
+
+      - name: Upload smoke run evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-${{ github.event.pull_request.head.sha }}
+          path: tests/E2E/.run/
+          include-hidden-files: true
+          retention-days: 7

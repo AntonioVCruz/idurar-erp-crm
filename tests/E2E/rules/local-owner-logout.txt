@@ -1,0 +1,6 @@
+click exactly "E"
+click link "Logout"
+check that page contains "Sign In"
+reload
+check that page contains button "Log In"
+check that page doesn't contain link "Customers"

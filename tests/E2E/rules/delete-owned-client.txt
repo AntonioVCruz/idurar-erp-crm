@@ -1,0 +1,11 @@
+click link "Customers"
+check that page contains stored value from "clientName"
+click "ellipsis" to the right of stored value "clientName"
+click "Delete"
+check that page contains "Delete Confirmation"
+check that page contains string with parameters "Are You Sure You Want To Delete${clientName}"
+click button "OK"
+check that page doesn't contain stored value from "clientName"
+reload
+check that page contains "Client List"
+check that page doesn't contain stored value from "clientName"
