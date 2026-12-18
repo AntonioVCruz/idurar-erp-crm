@@ -1,0 +1,14 @@
+customSteps: |
+  enter stored value "ownerEmail" into "Email"
+  enter stored value "wrongPassword" into "Password"
+  click button "Log In"
+  check that page contains "Invalid credentials."
+  check that page contains "Sign In"
+  check that page doesn't contain link "Customers"
+  local-owner-login
+  click link "Customers"
+  check that page contains "Client List"
+  reload
+  check that page contains "Client List"
+  local-owner-logout
+labels: [idurar-browser-smoke]

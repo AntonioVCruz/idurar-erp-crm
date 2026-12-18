@@ -1,0 +1,18 @@
+click link "Customers"
+click button "Add New Client"
+generate from regex "E2E[A-Z]{16}", and save as "clientName"
+enter stored value "clientName" into input completely below "Name" and above "Country"
+enter "17 Synthetic Lane" into input completely below "Address" and above "Phone"
+enter "customer@example.com" into "Email"
+check that input completely below "Name" and above "Country" has value stored value "clientName" and stop test if fails
+check that input completely below "Address" and above "Phone" has value "17 Synthetic Lane" and stop test if fails
+check that "Email" has value "customer@example.com" and stop test if fails
+click button "Submit"
+check that page contains button "Remove"
+check that page contains stored value from "clientName"
+type escape
+check that page doesn't contain button "Remove"
+reload
+check that page contains stored value from "clientName"
+check that 1st table at row containing stored value "clientName" and column "Address" contains "17 Synthetic Lane"
+check that 1st table at row containing stored value "clientName" and column "Email" contains "customer@example.com"

@@ -1,0 +1,27 @@
+customSteps: |
+  local-owner-login
+  create-owned-client
+  click "ellipsis" to the right of stored value "clientName"
+  click "Edit"
+  enter "42 Persisted Lane" into input completely below "Address" and above "Phone"
+  check that input completely below "Name" and above "Country" has value stored value "clientName"
+  check that input completely below "Address" and above "Phone" has value "42 Persisted Lane"
+  click button "Save"
+  check that page contains "42 Persisted Lane"
+  check that page contains button "Remove"
+  type escape
+  check that page doesn't contain button "Remove"
+  reload
+  check that page contains stored value from "clientName"
+  check that 1st table at row containing stored value "clientName" and column "Address" contains "42 Persisted Lane"
+  click "ellipsis" to the right of stored value "clientName"
+  click "Show"
+  check that page contains button "Remove"
+  check that page contains stored value from "clientName"
+  check that page contains "42 Persisted Lane"
+  check that page contains "customer@example.com"
+  type escape
+  check that page doesn't contain button "Remove"
+  delete-owned-client
+  local-owner-logout
+labels: [idurar-browser-smoke]
